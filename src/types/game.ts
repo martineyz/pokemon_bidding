@@ -20,6 +20,8 @@ export interface GameConfig {
   numberOfRounds: number;
   minimumBet: number;
   betIncrement: number;
+  player1Name: string;
+  player2Name: string;
 }
 
 export interface BiddingState {

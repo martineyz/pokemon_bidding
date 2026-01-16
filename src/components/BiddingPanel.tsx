@@ -28,12 +28,12 @@ export default function BiddingPanel({
   showPass = false,
   onPass,
 }: BiddingPanelProps) {
-  const { handleBet, handleGiveUp } = useGame();
+  const { gameState, handleBet, handleGiveUp } = useGame();
   const [betAmount, setBetAmount] = useState(currentBid + betIncrement);
   const [error, setError] = useState<string | null>(null);
-  
+
   const isActiveBidder = lastBidderId !== activePlayer.id;
-  
+
   useEffect(() => {
     // Update bet amount when current bid changes
     if (currentBid > 0) {
@@ -42,15 +42,15 @@ export default function BiddingPanel({
       setBetAmount(minBet);
     }
   }, [currentBid, betIncrement, minBet]);
-  
+
   const handleBetChange = (value: number) => {
     setBetAmount(value);
     setError(null);
   };
-  
+
   const handlePlaceBet = () => {
     setError(null);
-    
+
     // Validate bet
     if (!canPlaceBet(activePlayer, betAmount, { minimumBet: minBet, betIncrement }, currentBid)) {
       if (activePlayer.money < betAmount) {
@@ -64,38 +64,38 @@ export default function BiddingPanel({
       }
       return;
     }
-    
+
     handleBet(activePlayer.id, betAmount);
   };
-  
+
   const handleGiveUpClick = () => {
     handleGiveUp(activePlayer.id);
   };
-  
+
   const suggestedBets = [
     currentBid + betIncrement,
     currentBid + betIncrement * 2,
     currentBid + betIncrement * 5,
   ].filter((bet) => bet <= activePlayer.money && bet > currentBid);
-  
+
   return (
-    <div className="rounded-lg border-2 border-gray-300 bg-white p-6 shadow-lg dark:border-gray-600 dark:bg-gray-800">
-      <div className="mb-4">
-        <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+    <div className="rounded-lg border-2 border-gray-300 bg-white p-3 shadow-lg dark:border-gray-600 dark:bg-gray-800 lg:p-6">
+      <div className="mb-2 lg:mb-4">
+        <h3 className="text-lg font-bold text-gray-900 dark:text-white lg:text-xl">
           Bidding
         </h3>
-        <div className="mt-2 text-2xl font-bold text-indigo-600 dark:text-indigo-400">
+        <div className="mt-1 text-xl font-bold text-indigo-600 dark:text-indigo-400 lg:mt-2 lg:text-2xl">
           Current Bid: ${currentBid || 0}
         </div>
         {lastBidderId && (
           <div className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            Last bid by: {lastBidderId === 'player1' ? 'Player 1' : 'Player 2'}
+            Last bid by: {gameState.players.find((p) => p.id === lastBidderId)?.name || lastBidderId}
           </div>
         )}
       </div>
-      
+
       {isActiveBidder ? (
-        <div className="space-y-4">
+        <div className="space-y-3 lg:space-y-4">
           <div>
             <label
               htmlFor="betAmount"
@@ -112,11 +112,10 @@ export default function BiddingPanel({
                 step={betIncrement}
                 value={betAmount}
                 onChange={(e) => handleBetChange(parseInt(e.target.value, 10) || 0)}
-                className={`block flex-1 rounded-lg border px-4 py-2 focus:outline-none focus:ring-2 ${
-                  error
-                    ? 'border-red-500 focus:ring-red-500'
-                    : 'border-gray-300 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white'
-                }`}
+                className={`block flex-1 rounded-lg border px-4 py-2 focus:outline-none focus:ring-2 ${error
+                  ? 'border-red-500 focus:ring-red-500'
+                  : 'border-gray-300 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white'
+                  }`}
               />
             </div>
             {error && (
@@ -136,7 +135,7 @@ export default function BiddingPanel({
               </div>
             )}
           </div>
-          
+
           <div className="flex gap-3">
             <button
               onClick={handlePlaceBet}
@@ -147,7 +146,8 @@ export default function BiddingPanel({
             </button>
             <button
               onClick={handleGiveUpClick}
-              className="flex-1 rounded-lg bg-red-600 px-4 py-2 font-semibold text-white transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500"
+              disabled={currentBid === 0}
+              className="flex-1 rounded-lg bg-red-600 px-4 py-2 font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500"
             >
               Give Up
             </button>
@@ -160,7 +160,7 @@ export default function BiddingPanel({
           </p>
         </div>
       )}
-      
+
       {showPass && onPass && isActiveBidder && (
         <div className="mt-4 border-t border-gray-300 pt-4 dark:border-gray-600">
           <button

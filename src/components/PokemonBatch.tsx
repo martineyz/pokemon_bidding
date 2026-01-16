@@ -23,11 +23,11 @@ export default function PokemonBatch({
   onSelect,
 }: PokemonBatchProps) {
   return (
-    <div className="space-y-4">
-      <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+    <div className="space-y-2 lg:space-y-4">
+      <h3 className="text-center text-base font-bold text-gray-900 dark:text-white lg:text-xl">
         Select a Pokémon to Bid On
       </h3>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 lg:gap-4">
         {pokemon.map((p) => (
           <PokemonCard
             key={p.id}

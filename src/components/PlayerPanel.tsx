@@ -24,13 +24,14 @@ export default function PlayerPanel({ player, isActive, playerNumber }: PlayerPa
   
   return (
     <div
-      className={`rounded-lg border-2 p-4 transition-all ${colorClasses} ${activeClasses}`}
+      className={`flex h-full flex-col rounded-lg border-2 p-4 transition-all ${colorClasses} ${activeClasses}`}
+      style={{ height: '100%', minHeight: 0 }}
     >
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex-shrink-0">
         <h3 className="text-xl font-bold text-gray-900 dark:text-white">
           {player.name}
         </h3>
-        <div className="text-right">
+        <div className="mt-2">
           <div className="text-sm text-gray-600 dark:text-gray-400">Money</div>
           <div className="text-2xl font-bold text-green-600 dark:text-green-400">
             ${player.money}
@@ -38,7 +39,7 @@ export default function PlayerPanel({ player, isActive, playerNumber }: PlayerPa
         </div>
       </div>
       
-      <div className="mt-4">
+      <div className="flex-1 overflow-y-auto">
         <div className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
           Team ({player.team.length} Pokémon)
         </div>
@@ -47,7 +48,7 @@ export default function PlayerPanel({ player, isActive, playerNumber }: PlayerPa
             No Pokémon collected yet
           </p>
         ) : (
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8">
+          <div className="grid grid-cols-2 gap-2">
             {player.team.map((pokemon) => (
               <div
                 key={pokemon.id}
@@ -60,7 +61,7 @@ export default function PlayerPanel({ player, isActive, playerNumber }: PlayerPa
                   height={64}
                   className="h-16 w-16 object-contain"
                 />
-                <span className="mt-1 text-xs font-medium text-gray-700 dark:text-gray-300">
+                <span className="mt-1 text-xs font-medium text-gray-700 dark:text-gray-300 text-center">
                   {pokemon.name}
                 </span>
               </div>

@@ -22,20 +22,20 @@ export default function PokemonCard({
   isSelectable = false,
   onClick,
 }: PokemonCardProps) {
-  const baseClasses = 'rounded-lg border-2 p-4 transition-all';
-  
+  const baseClasses = 'rounded-lg border-2 p-2 transition-all lg:p-4';
+
   let stateClasses = 'border-gray-300 bg-white dark:bg-gray-700 dark:border-gray-600';
-  
+
   if (isSelected) {
     stateClasses = 'border-green-500 bg-green-50 ring-4 ring-green-400 dark:bg-green-900/20';
   } else if (isDiscarded) {
     stateClasses = 'border-gray-300 bg-gray-100 opacity-50 dark:bg-gray-800 dark:border-gray-600';
   }
-  
+
   const interactiveClasses = isSelectable && !isDiscarded
     ? 'cursor-pointer hover:scale-105 hover:shadow-lg'
     : 'cursor-default';
-  
+
   return (
     <div
       className={`${baseClasses} ${stateClasses} ${interactiveClasses}`}
@@ -50,14 +50,14 @@ export default function PokemonCard({
       }}
     >
       <div className="flex flex-col items-center">
-        <div className="relative h-32 w-32">
+        <div className="relative h-20 w-20 lg:h-32 lg:w-32">
           {pokemon.spriteUrl ? (
             <Image
               src={pokemon.spriteUrl}
               alt={pokemon.name}
               fill
               className="object-contain"
-              sizes="128px"
+              sizes="(max-width: 1024px) 80px, 128px"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-gray-100 dark:bg-gray-800">
@@ -65,7 +65,7 @@ export default function PokemonCard({
             </div>
           )}
         </div>
-        <h4 className="mt-2 text-center text-lg font-semibold text-gray-900 dark:text-white">
+        <h4 className="mt-1 text-center text-sm font-semibold text-gray-900 dark:text-white lg:mt-2 lg:text-lg">
           {pokemon.name}
         </h4>
         {isSelected && (

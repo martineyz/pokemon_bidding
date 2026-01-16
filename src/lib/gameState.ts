@@ -11,18 +11,18 @@ import { canPlaceBet, getStartingPlayer } from './gameRules';
 function createInitialState(config: GameConfig): GameState {
   const player1: Player = {
     id: 'player1',
-    name: 'Player 1',
+    name: config.player1Name || 'Player 1',
     money: config.initialBudget,
     team: [],
   };
-  
+
   const player2: Player = {
     id: 'player2',
-    name: 'Player 2',
+    name: config.player2Name || 'Player 2',
     money: config.initialBudget,
     team: [],
   };
-  
+
   return {
     config,
     players: [player1, player2],
@@ -53,9 +53,20 @@ function getCurrentBatchIndex(state: GameState): number {
  * Check if game should end
  */
 function shouldEndGame(state: GameState): boolean {
+  // End game if all batches are complete
   const totalBatches = getTotalBatches(state.config);
   const currentBatchIndex = getCurrentBatchIndex(state);
-  return currentBatchIndex >= totalBatches - 1 && state.currentBatch === 2;
+  if (currentBatchIndex >= totalBatches - 1 && state.currentBatch === 2) {
+    return true;
+  }
+
+  // End game if both players have no money
+  const bothBroke = state.players.every((p) => p.money < state.config.minimumBet);
+  if (bothBroke) {
+    return true;
+  }
+
+  return false;
 }
 
 /**
@@ -66,12 +77,20 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'INITIALIZE_GAME': {
       return createInitialState(action.payload);
     }
-    
+
     case 'LOAD_BATCH': {
+      // Check if game should end (both players broke)
+      if (shouldEndGame(state)) {
+        return {
+          ...state,
+          phase: 'game-end',
+        };
+      }
+
       const batchIndex = getCurrentBatchIndex(state);
       const startingPlayer = getStartingPlayer(batchIndex);
       const startingPlayerId = startingPlayer === 'player1' ? 'player1' : 'player2';
-      
+
       return {
         ...state,
         phase: 'batch-selection',
@@ -84,26 +103,28 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         startingPlayerId,
       };
     }
-    
+
     case 'SELECT_POKEMON': {
       if (!state.batchState || state.phase !== 'batch-selection') {
         return state;
       }
-      
+
       const selectedPokemon = state.batchState.pokemon.find(
         (p) => p.id === action.payload.pokemonId
       );
-      
+
       if (!selectedPokemon) {
         return state;
       }
-      
+
       const discardedPokemonIds = state.batchState.pokemon
         .filter((p) => p.id !== action.payload.pokemonId)
         .map((p) => p.id);
-      
+
       // Starting player selects Pokémon and should place first bet
-      // Set lastBidderId to null so starting player becomes active
+      // Set lastBidderId to the OTHER player so the starting player becomes active bidder
+      const otherPlayerId = state.startingPlayerId === 'player1' ? 'player2' : 'player1';
+
       return {
         ...state,
         batchState: {
@@ -113,45 +134,45 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         },
         biddingState: {
           currentBid: 0,
-          lastBidderId: null, // null means starting player should place first bet
+          lastBidderId: otherPlayerId, // Selector (starting player) should bid first
           isActive: true,
         },
         phase: 'bidding',
       };
     }
-    
+
     case 'PASS': {
       if (!state.batchState || state.phase !== 'batch-selection') {
         return state;
       }
-      
+
       // If starting player passes, the other player can choose
       // If both pass, we skip to next batch
       // For now, we'll mark that starting player passed
       // The UI will handle showing options to the other player
       return state;
     }
-    
+
     case 'START_BIDDING': {
       if (!state.batchState) {
         return state;
       }
-      
+
       const selectedPokemon = state.batchState.pokemon.find(
         (p) => p.id === action.payload.pokemonId
       );
-      
+
       if (!selectedPokemon) {
         return state;
       }
-      
+
       const discardedPokemonIds = state.batchState.pokemon
         .filter((p) => p.id !== action.payload.pokemonId)
         .map((p) => p.id);
-      
-      // Determine who starts bidding (opposite of starting player if they passed)
-      const startingBidderId = state.startingPlayerId === 'player1' ? 'player2' : 'player1';
-      
+
+      // The non-starting player selected the Pokemon after the starting player passed
+      // The selector should place the first bid, so set lastBidderId to starting player
+      // This makes the non-starting player (selector) the active bidder
       return {
         ...state,
         batchState: {
@@ -161,23 +182,23 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         },
         biddingState: {
           currentBid: 0,
-          lastBidderId: startingBidderId,
+          lastBidderId: state.startingPlayerId, // Selector (non-starting player) should bid first
           isActive: true,
         },
         phase: 'bidding',
       };
     }
-    
+
     case 'PLACE_BET': {
       if (!state.biddingState || !state.batchState || state.phase !== 'bidding') {
         return state;
       }
-      
+
       const player = state.players.find((p) => p.id === action.payload.playerId);
       if (!player) {
         return state;
       }
-      
+
       // Validate the bet - create a partial config object
       const betConfig = {
         minimumBet: state.config.minimumBet,
@@ -186,7 +207,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (!canPlaceBet(player, action.payload.amount, betConfig, state.biddingState.currentBid)) {
         return state;
       }
-      
+
       // Update bidding state
       return {
         ...state,
@@ -197,20 +218,20 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         },
       };
     }
-    
+
     case 'GIVE_UP': {
       if (!state.biddingState || !state.batchState || state.phase !== 'bidding') {
         return state;
       }
-      
+
       // The other player wins
       const winnerId = action.payload.playerId === 'player1' ? 'player2' : 'player1';
       const winner = state.players.find((p) => p.id === winnerId);
-      
+
       if (!winner || !state.batchState.selectedPokemon) {
         return state;
       }
-      
+
       // Update winner's money and team
       const updatedPlayers = state.players.map((p) => {
         if (p.id === winnerId) {
@@ -222,7 +243,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         }
         return p;
       }) as [Player, Player];
-      
+
       return {
         ...state,
         players: updatedPlayers,
@@ -233,7 +254,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         phase: 'round-end',
       };
     }
-    
+
     case 'COMPLETE_BATCH': {
       // Move to next batch or round
       if (state.currentBatch === 1) {
@@ -263,19 +284,19 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         }
       }
     }
-    
+
     case 'NEXT_BATCH': {
       // Alias for COMPLETE_BATCH
       return gameReducer(state, { type: 'COMPLETE_BATCH' });
     }
-    
+
     case 'END_GAME': {
       return {
         ...state,
         phase: 'game-end',
       };
     }
-    
+
     default:
       return state;
   }
@@ -290,5 +311,7 @@ export function createEmptyState(): GameState {
     numberOfRounds: 10,
     minimumBet: 25,
     betIncrement: 25,
+    player1Name: 'Player 1',
+    player2Name: 'Player 2',
   });
 }
